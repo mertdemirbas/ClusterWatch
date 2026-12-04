@@ -1,5 +1,7 @@
 # ClusterWatch
 
+[![Tests](https://github.com/mertdemirbas/ClusterWatch/actions/workflows/tests.yml/badge.svg)](https://github.com/mertdemirbas/ClusterWatch/actions/workflows/tests.yml)
+
 A lightweight, read-only command-line health checker for Pacemaker clusters, including clusters using Corosync. It analyzes a single `crm_mon` XML snapshot, without changing cluster configuration, restarting services, or collecting credentials.
 
 ## Quick start
@@ -53,3 +55,10 @@ Bug reports and pull requests are welcome. Include reproducible steps and saniti
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Related projects
+
+- [InfraGuard](https://github.com/mertdemirbas/InfraGuard) — Read-only Linux health checks.
+- [LogPilot](https://github.com/mertdemirbas/LogPilot) — Local log and Oracle error-code summaries.
+
+These are independent early-stage projects; the links do not imply implemented integrations.
