@@ -1,0 +1,55 @@
+# ClusterWatch
+
+A lightweight, read-only command-line health checker for Pacemaker clusters, including clusters using Corosync. It analyzes a single `crm_mon` XML snapshot, without changing cluster configuration, restarting services, or collecting credentials.
+
+## Quick start
+
+Requires Python 3.7+ (use a maintained version where possible). No external Python dependencies. Live collection requires `crm_mon` and sufficient local cluster permissions.
+
+```sh
+python3 clusterwatch.py --xml examples/healthy.xml
+python3 clusterwatch.py --xml examples/healthy.xml --json
+python3 clusterwatch.py
+python3 clusterwatch.py --json --timeout 10
+python3 -m unittest discover -s tests -v
+```
+
+## Health checks
+
+| Check | Policy |
+| --- | --- |
+| Designated controller | Missing DC is critical |
+| Quorum | Lost quorum is critical |
+| Nodes | Offline/unclean is critical; standby or maintenance is a warning |
+| Resources | Failed/blocked is critical; inactive or unmanaged is a warning |
+| Fencing | Disabled STONITH is a warning when reported |
+| Failed actions | Recorded failures are warnings; they may be historical |
+| Missing or malformed data | Unknown rather than healthy |
+
+Exit codes: OK=0, WARNING=1, CRITICAL=2, UNKNOWN=3. Critical findings take precedence over unknowns, then warnings. This is a conservative snapshot policy, not a definitive service-availability or fencing-safety guarantee. An intentionally stopped resource or planned offline node may trigger an alert.
+
+ClusterWatch uses `crm_mon -1 -r --output-as=xml` with a fallback to `crm_mon -1 -r -X`. It handles legacy `crm_mon` and newer `pacemaker-result` wrappers. Collection timeout applies per attempt. No network connections are initiated by ClusterWatch itself. Reports may include node and resource names; redact them before sharing. Offline input must be trusted UTF-8 XML, maximum 4 MiB; DTDs are not supported.
+
+## Status and limitations
+
+Early v0.1 implementation, tested with synthetic XML snapshots and mocked command execution. Not yet validated against live RHEL/Pacemaker/Corosync installations. Schema variation can produce UNKNOWN or omit version-specific checks. Does not directly inspect Corosync membership, ring/link health, fencing execution, replication, application readiness, or desired resource placement. OK means no issue was found by the implemented checks, not that every cluster component is healthy. Not a replacement for production monitoring or vendor support.
+
+## Roadmap
+
+- Validate against anonymized Pacemaker 1.1, 2.x and 3.x snapshots.
+- Add direct Corosync quorum and link diagnostics.
+- Add policy configuration for planned maintenance and expected resource state.
+- Add Prometheus metrics and optional integration with InfraGuard.
+
+## References
+
+- [ClusterLabs Pacemaker documentation](https://clusterlabs.org/pacemaker/doc/)
+- [crm_mon manual](https://manpages.debian.org/testing/pacemaker-cli-utils/crm_mon.8.en.html)
+
+## Contributing
+
+Bug reports and pull requests are welcome. Include reproducible steps and sanitized XML fixtures; never include production credentials, customer data or proprietary code.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
