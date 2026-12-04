@@ -1,0 +1,5 @@
+<crm_mon version="2.1.0">
+  <summary><current_dc present="true" name="node-a" with_quorum="true"/><cluster_options stonith-enabled="true"/></summary>
+  <nodes><node name="node-a" online="true" unclean="false"/><node name="node-b" online="true" unclean="false"/></nodes>
+  <resources><group id="services"><resource id="virtual-ip" active="true" managed="true" failed="false" blocked="false" role="Started"/></group></resources>
+</crm_mon>
