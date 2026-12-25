@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0rc1 (unreleased)
+## 0.2.0rc2 (release candidate)
+
+- Add an optional systemd timer, publisher exit mode and lab setup guide.
+- Add four tested alert rules, a Grafana dashboard and a loopback integration test.
+- Local verification with Prometheus 2.53.3 and node_exporter 1.9.0 used synthetic XML.
+
+## 0.2.0rc1
 
 - Add fixed-cardinality Prometheus output and atomic node_exporter textfiles.
 - Treat ambiguous result wrappers and unsupported XML encodings as UNKNOWN.

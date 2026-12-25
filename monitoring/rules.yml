@@ -1,0 +1,27 @@
+groups:
+  - name: clusterwatch
+    rules:
+      - alert: ClusterWatchCritical
+        expr: clusterwatch_status{state="CRITICAL"} == 1
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Critical Pacemaker finding on {{ $labels.instance }}'
+      - alert: ClusterWatchUnknown
+        expr: clusterwatch_status{state="UNKNOWN"} == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Check crm_mon access and snapshot format on {{ $labels.instance }}'
+      - alert: ClusterWatchStale
+        expr: time() - clusterwatch_last_run_timestamp_seconds > 180
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Check the ClusterWatch timer and file permissions on {{ $labels.instance }}'
+      - alert: ClusterWatchMissing
+        expr: up{clusterwatch="enabled"} == 1 unless on(job, instance) clusterwatch_last_run_timestamp_seconds
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Check textfile collection on {{ $labels.instance }}'

@@ -4,6 +4,12 @@
 
 A lightweight, read-only command-line health checker for Pacemaker clusters, including clusters using Corosync. It analyzes a single `crm_mon` XML snapshot, without changing cluster configuration, restarting services, or collecting credentials.
 
+## Monitoring integration
+
+[Lab setup and verification](deploy/README.md) · [Alert rules](monitoring/rules.yml) · [Grafana dashboard](monitoring/grafana.json)
+
+Run `python3 integration/smoke.py` with Prometheus and node_exporter installed to reproduce a quorum loss, unreadable snapshot and recovery without a live cluster. The optional `--publisher` mode requires `--textfile` and returns 0 for successfully published OK, WARNING or CRITICAL reports. UNKNOWN still returns 3.
+
 ## Quick start
 
 Requires Python 3.7+ (use a maintained version where possible). No external Python dependencies. Live collection requires `crm_mon` and sufficient local cluster permissions.
@@ -16,7 +22,7 @@ python3 clusterwatch.py --json --timeout 10
 python3 -m unittest discover -s tests -v
 ```
 
-## 0.2.0rc1 · Prometheus
+## 0.2.0rc2 · Prometheus
 
 Run a safe offline preview in the repository directory.
 

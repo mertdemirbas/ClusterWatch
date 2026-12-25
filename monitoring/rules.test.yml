@@ -1,0 +1,46 @@
+rule_files: [rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'clusterwatch_status{instance="alpha",state="CRITICAL"}'
+        values: '1 1 1 0 0'
+      - series: 'clusterwatch_status{instance="beta",state="UNKNOWN"}'
+        values: '1x5'
+      - series: 'clusterwatch_last_run_timestamp_seconds{instance="gamma"}'
+        values: '0x12'
+      - series: 'up{job="node",instance="delta",clusterwatch="enabled"}'
+        values: '1x6'
+      - series: 'up{job="node",instance="epsilon"}'
+        values: '1x6'
+      - series: 'up{job="node",instance="zeta",clusterwatch="enabled"}'
+        values: '1x6'
+      - series: 'clusterwatch_last_run_timestamp_seconds{job="node",instance="zeta",clusterwatch="enabled"}'
+        values: '0+30x6'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: ClusterWatchCritical
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ClusterWatchCritical
+        exp_alerts:
+          - exp_labels: {instance: alpha, state: CRITICAL, severity: critical}
+            exp_annotations: {summary: 'Critical Pacemaker finding on alpha'}
+      - eval_time: 2m
+        alertname: ClusterWatchCritical
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: ClusterWatchUnknown
+        exp_alerts:
+          - exp_labels: {instance: beta, state: UNKNOWN, severity: warning}
+            exp_annotations: {summary: 'Check crm_mon access and snapshot format on beta'}
+      - eval_time: 4m30s
+        alertname: ClusterWatchStale
+        exp_alerts:
+          - exp_labels: {instance: gamma, severity: warning}
+            exp_annotations: {summary: 'Check the ClusterWatch timer and file permissions on gamma'}
+      - eval_time: 2m
+        alertname: ClusterWatchMissing
+        exp_alerts:
+          - exp_labels: {instance: delta, job: node, clusterwatch: enabled, severity: warning}
+            exp_annotations: {summary: 'Check textfile collection on delta'}

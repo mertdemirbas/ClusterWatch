@@ -143,13 +143,17 @@ def write_textfile(target, data):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--xml', type=Path, help='Analyze a saved snapshot instead of querying the local cluster')
-    p.add_argument('--version', action='version', version='ClusterWatch 0.2.0rc1')
+    p.add_argument('--version', action='version', version='ClusterWatch 0.2.0rc2')
     fmt = p.add_mutually_exclusive_group()
     fmt.add_argument('--json', action='store_true')
     fmt.add_argument('--prometheus', action='store_true', help='Print Prometheus metrics')
     p.add_argument('--textfile', type=Path, help='Also atomically write a node_exporter .prom file')
     p.add_argument('--timeout', type=int, default=15, help='Seconds per crm_mon attempt')
+    p.add_argument('--publisher', action='store_true',
+                   help='Exit 0 after publishing known states, including warnings and critical findings')
     args = p.parse_args(argv)
+    if args.publisher and not args.textfile:
+        p.error('--publisher requires --textfile')
     if args.textfile:
         if args.textfile.suffix != '.prom':
             p.error('--textfile must end in .prom')
@@ -182,6 +186,8 @@ def main(argv=None):
         print('ClusterWatch:', report['status'])
         for f in report['findings']:
             print(f"{f['status']:8} {f['check']}: {f['detail']}")
+    if args.publisher and report['status'] != 'UNKNOWN':
+        return 0
     return CODES[report['status']]
 
 

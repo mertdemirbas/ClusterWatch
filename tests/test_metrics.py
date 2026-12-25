@@ -80,3 +80,17 @@ class Metrics(unittest.TestCase):
     def test_critical_over_unknown(self):
         data = XML.replace(b'with_quorum="true"', b'').replace(b'failed="false"', b'failed="true"')
         self.assertEqual(cw.analyze(data)['status'], 'CRITICAL')
+
+    def test_publisher_preserves_critical(self):
+        with patch('clusterwatch.collect', return_value=XML.replace(b'online="true"', b'online="false"')):
+            code, _ = self.cli('--publisher', '--textfile', self.target)
+        self.assertEqual(code, 0)
+        self.assertIn('clusterwatch_status{state="CRITICAL"} 1', self.target.read_text())
+
+    def test_publisher_unknown(self):
+        with patch('clusterwatch.collect', return_value=b'<bad'):
+            self.assertEqual(self.cli('--publisher', '--textfile', self.target)[0], 3)
+
+    def test_publisher_requires_file(self):
+        with self.assertRaises(SystemExit):
+            self.cli('--publisher')
