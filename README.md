@@ -16,6 +16,53 @@ python3 clusterwatch.py --json --timeout 10
 python3 -m unittest discover -s tests -v
 ```
 
+## 0.2.0rc1 · Prometheus
+
+Run a safe offline preview in the repository directory.
+
+```sh
+python3 clusterwatch.py --xml examples/healthy.xml --prometheus
+python3 clusterwatch.py --xml examples/healthy.xml --json --textfile ./demo.prom
+```
+
+For local live collection, choose one trusted existing directory configured with
+node_exporter's `--collector.textfile.directory`. Give the collecting account permission
+to run crm_mon and write there. Use a dedicated file and a single writer. Example
+for a once-per-minute scheduler (adapt both paths to your environment):
+
+```sh
+python3 /opt/clusterwatch/clusterwatch.py --timeout 10 --textfile /var/lib/node_exporter/textfile_collector/clusterwatch.prom
+```
+
+The CLI still prints its report. Protect logs containing identifiers. The .prom
+file is published with mode 0644 via same-directory replacement. Each run replaces
+the previous file, including on collection errors (UNKNOWN). Publication failure
+returns 3 and may leave old metrics. Never schedule a saved XML file as a live probe.
+
+| Gauge | Interpretation |
+| --- | --- |
+| clusterwatch_status{state} | One of OK, WARNING, CRITICAL, UNKNOWN equals 1 |
+| clusterwatch_quorum | 1 present, 0 lost, -1 unavailable |
+| clusterwatch_nodes{state} | Node records by check result |
+| clusterwatch_resources{state} | Resource records by result, including repeated instances |
+| clusterwatch_last_run_timestamp_seconds | Unix generation time, even for UNKNOWN. This does not date the XML. |
+
+Zero counts can mean missing data. Check status first. Example PromQL for a 60-second schedule:
+
+```promql
+clusterwatch_status{state=~"CRITICAL|UNKNOWN"} == 1
+time() - clusterwatch_last_run_timestamp_seconds > 180
+up{job="node",instance="host:9100"} == 1 unless on(job,instance) clusterwatch_last_run_timestamp_seconds
+```
+
+Adapt job and instance to each expected exporter. Monitor exporter downtime separately.
+Verify the exporter exposes the five gauges and check node_textfile_scrape_error.
+
+Optional independent format check in a test environment with prometheus-client installed:
+`python3 validate_metrics.py`. The collector itself needs only the standard library.
+Synthetic tests cover both wrapper styles. A pacemaker-result wrapper must contain
+exactly one direct status and one crm_mon. Legacy bare crm_mon needs no status.
+
 ## Health checks
 
 | Check | Policy |
@@ -34,14 +81,14 @@ ClusterWatch uses `crm_mon -1 -r --output-as=xml` with a fallback to `crm_mon -1
 
 ## Status and limitations
 
-Early v0.1 implementation, tested with synthetic XML snapshots and mocked command execution. Not yet validated against live RHEL/Pacemaker/Corosync installations. Schema variation can produce UNKNOWN or omit version-specific checks. Does not directly inspect Corosync membership, ring/link health, fencing execution, replication, application readiness, or desired resource placement. OK means no issue was found by the implemented checks, not that every cluster component is healthy. Not a replacement for production monitoring or vendor support.
+Early v0.2 release candidate, tested with synthetic XML snapshots and mocked command execution. Not yet validated against live RHEL/Pacemaker/Corosync installations. Schema variation can produce UNKNOWN or omit version-specific checks. Does not directly inspect Corosync membership, ring/link health, fencing execution, replication, application readiness, or desired resource placement. OK means no issue was found by the implemented checks, not that every cluster component is healthy. Not a replacement for production monitoring or vendor support.
 
 ## Roadmap
 
 - Validate against anonymized Pacemaker 1.1, 2.x and 3.x snapshots.
 - Add direct Corosync quorum and link diagnostics.
 - Add policy configuration for planned maintenance and expected resource state.
-- Add Prometheus metrics and optional integration with InfraGuard.
+- Add optional integration with InfraGuard.
 
 ## References
 
